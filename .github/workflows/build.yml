@@ -1,4 +1,4 @@
-name: Build APK
+Name: Build APK
 
 on:
   push:
@@ -28,6 +28,19 @@ jobs:
           TARGET_HTML=$(find extracted -name "index.html" | head -n 1)
           echo "Replacing HTML: $TARGET_HTML"
           cp index.html "$TARGET_HTML"
+
+      - name: Apply icon
+        run: |
+          if [ -f .github/workflows/icon.png ]; then
+            RES_DIR=$(find extracted -path "*/app/src/main/res" -type d | head -n 1)
+            echo "Target res dir: $RES_DIR"
+            if [ -n "$RES_DIR" ]; then
+              for d in "$RES_DIR"/mipmap-*; do
+                [ -d "$d" ] && cp .github/workflows/icon.png "$d/ic_launcher.png"
+                [ -d "$d" ] && [ -f "$d/ic_launcher_round.png" ] && cp .github/workflows/icon.png "$d/ic_launcher_round.png"
+              done
+            fi
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
