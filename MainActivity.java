@@ -20,7 +20,6 @@ public class MainActivity extends Activity {
     WebView web;
     ValueCallback<Uri[]> pending;
     static final int PICK = 42;
-    boolean skipped = false;
 
     @Override
     public void onCreate(Bundle b) {
@@ -32,7 +31,6 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
-        s.setSupportMultipleWindows(false);
 
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
@@ -44,40 +42,64 @@ public class MainActivity extends Activity {
                     }
                 });
             }
-        }, "AndroidPrint");
+
+            @JavascriptInterface
+            public void goHome() {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        web.loadUrl("file:///android_asset/index.html");
+                    }
+                });
+            }
+        }, "AndroidBridge");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                String inject =
-                    "(function(){" +
-                    "window.open = function(u){ location.href = u; return window; };" +
-                    "window.print = function(){ if(window.AndroidPrint && AndroidPrint.printPdf) AndroidPrint.printPdf(); };" +
-                    "})();";
-                view.evaluateJavascript(inject, null);
 
-                if (!skipped && url != null && url.indexOf("index.html") != -1) {
-                    skipped = true;
-                    String autoClick =
+                String baseInject =
+                    "(function(){" +
+                    "window.open = function(u){ if(u){ location.href = u; } return window; };" +
+                    "window.print = function(){ if(window.AndroidBridge && AndroidBridge.printPdf){ AndroidBridge.printPdf(); } };" +
+                    "})();";
+                view.evaluateJavascript(baseInject, null);
+
+                if (url != null && url.startsWith("blob:")) {
+                    String addBack =
                         "(function(){" +
-                        "setTimeout(function(){" +
-                        "var els = document.querySelectorAll('button, a, div, span, input');" +
+                        "function addBtn(){" +
+                        "if(document.getElementById('native-back-btn')) return true;" +
+                        "var nodes = document.querySelectorAll('button, a, div, span, input');" +
                         "var target = null;" +
-                        "for(var i=0;i<els.length;i++){" +
-                        "var t = (els[i].innerText || els[i].value || '').trim();" +
-                        "if(t.indexOf('تقرير كامل') !== -1){ target = els[i]; break; }" +
-                        "}" +
-                        "if(!target){" +
-                        "for(var i=0;i<els.length;i++){" +
-                        "var t = (els[i].innerText || els[i].value || '').trim();" +
-                        "if(t.indexOf('طباعة') !== -1){ target = els[i]; break; }" +
+                        "for(var i=0;i<nodes.length;i++){" +
+                        "var el = nodes[i];" +
+                        "if(el.children.length <= 2){" +
+                        "var t = (el.innerText || el.value || '').trim();" +
+                        "if(t.indexOf('طباعة') !== -1 && t.indexOf('PDF') !== -1){" +
+                        "target = el;" +
                         "}" +
                         "}" +
-                        "if(target) target.click();" +
-                        "}, 600);" +
+                        "}" +
+                        "if(target && target.parentNode){" +
+                        "var btn = document.createElement('button');" +
+                        "btn.id = 'native-back-btn';" +
+                        "btn.type = 'button';" +
+                        "btn.innerText = 'عودة';" +
+                        "btn.style.cssText = 'display:inline-block;background:#d32f2f;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:16px;font-weight:bold;margin:0 10px;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,0.2);font-family:inherit;';" +
+                        "btn.onclick = function(e){ e.preventDefault(); e.stopPropagation(); if(window.AndroidBridge && AndroidBridge.goHome){ AndroidBridge.goHome(); } else { location.href = 'file:///android_asset/index.html'; } };" +
+                        "target.parentNode.insertBefore(btn, target.nextSibling);" +
+                        "return true;" +
+                        "}" +
+                        "return false;" +
+                        "}" +
+                        "setTimeout(addBtn, 300);" +
+                        "setTimeout(addBtn, 800);" +
+                        "setTimeout(addBtn, 1500);" +
+                        "setTimeout(addBtn, 2500);" +
                         "})();";
-                    view.evaluateJavascript(autoClick, null);
+                    view.evaluateJavascript(addBack, null);
                 }
             }
         });
@@ -125,8 +147,9 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) {
-            web.goBack();
+        String url = web.getUrl();
+        if (url == null || !url.startsWith("file:///android_asset/index.html")) {
+            web.loadUrl("file:///android_asset/index.html");
         } else {
             super.onBackPressed();
         }
