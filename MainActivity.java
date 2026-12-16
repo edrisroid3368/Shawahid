@@ -104,6 +104,7 @@ public class MainActivity extends Activity {
 
             final PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(fileName);
 
+            // تم إضافة المعامل الخامس (null) هنا وهو (Bundle)
             adapter.onLayout(null, attrs, null, new PrintDocumentAdapter.LayoutResultCallback() {
                 @Override
                 public void onLayoutFinished(PrintDocumentInfo info, boolean changed) {
@@ -137,7 +138,7 @@ public class MainActivity extends Activity {
                 public void onLayoutCancelled() {
                     Toast.makeText(MainActivity.this, "تم إلغاء تجهيز الصفحة", Toast.LENGTH_LONG).show();
                 }
-            }, null);
+            }, null); // <-- المعامل الخامس (Bundle)
         } catch (Exception e) {
             Toast.makeText(this, "حدث خطأ أثناء حفظ PDF", Toast.LENGTH_LONG).show();
         }
