@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
+        s.setSupportMultipleWindows(false);
 
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
@@ -58,49 +59,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-
-                String baseInject =
-                    "(function(){" +
-                    "window.open = function(u){ if(u){ location.href = u; } return window; };" +
-                    "window.print = function(){ if(window.AndroidBridge && AndroidBridge.printPdf){ AndroidBridge.printPdf(); } };" +
-                    "})();";
-                view.evaluateJavascript(baseInject, null);
-
-                if (url != null && url.startsWith("blob:")) {
-                    String addBack =
-                        "(function(){" +
-                        "function addBtn(){" +
-                        "if(document.getElementById('native-back-btn')) return true;" +
-                        "var nodes = document.querySelectorAll('button, a, div, span, input');" +
-                        "var target = null;" +
-                        "for(var i=0;i<nodes.length;i++){" +
-                        "var el = nodes[i];" +
-                        "if(el.children.length <= 2){" +
-                        "var t = (el.innerText || el.value || '').trim();" +
-                        "if(t.indexOf('طباعة') !== -1 && t.indexOf('PDF') !== -1){" +
-                        "target = el;" +
-                        "}" +
-                        "}" +
-                        "}" +
-                        "if(target && target.parentNode){" +
-                        "var btn = document.createElement('button');" +
-                        "btn.id = 'native-back-btn';" +
-                        "btn.type = 'button';" +
-                        "btn.innerText = 'عودة';" +
-                        "btn.style.cssText = 'display:inline-block;background:#d32f2f;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:16px;font-weight:bold;margin:0 10px;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,0.2);font-family:inherit;';" +
-                        "btn.onclick = function(e){ e.preventDefault(); e.stopPropagation(); if(window.AndroidBridge && AndroidBridge.goHome){ AndroidBridge.goHome(); } else { location.href = 'file:///android_asset/index.html'; } };" +
-                        "target.parentNode.insertBefore(btn, target.nextSibling);" +
-                        "return true;" +
-                        "}" +
-                        "return false;" +
-                        "}" +
-                        "setTimeout(addBtn, 300);" +
-                        "setTimeout(addBtn, 800);" +
-                        "setTimeout(addBtn, 1500);" +
-                        "setTimeout(addBtn, 2500);" +
-                        "})();";
-                    view.evaluateJavascript(addBack, null);
-                }
+                injectWatcher(view);
             }
         });
 
@@ -120,6 +79,73 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void injectWatcher(WebView view) {
+        String js =
+            "(function(){" +
+            "if(!window.__origOpen){ window.__origOpen = window.open; }" +
+            "window.open = function(u){ if(u){ window.location.href = u; } return window; };" +
+            "window.print = function(){ if(window.AndroidBridge && AndroidBridge.printPdf){ AndroidBridge.printPdf(); } };" +
+            "function injectInDoc(doc){" +
+            "  try {" +
+            "    var existing = doc.getElementById('native-back-btn');" +
+            "    if(existing){" +
+            "      var r = existing.getBoundingClientRect();" +
+            "      if(r.width > 0 && r.height > 0) return;" +
+            "    }" +
+            "    var candidates = doc.querySelectorAll('button, a, div, span, input');" +
+            "    var target = null;" +
+            "    for(var i=0;i<candidates.length;i++){" +
+            "      var el = candidates[i];" +
+            "      if(el.id === 'native-back-btn') continue;" +
+            "      var rect = el.getBoundingClientRect();" +
+            "      if(rect.width === 0 || rect.height === 0) continue;" +
+            "      var st = doc.defaultView.getComputedStyle(el);" +
+            "      if(st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;" +
+            "      var text = (el.innerText || el.value || '').trim();" +
+            "      if(!text) continue;" +
+            "      var hasPrint = text.indexOf('طباعة') !== -1;" +
+            "      var hasPdf = text.indexOf('PDF') !== -1 || text.indexOf('pdf') !== -1;" +
+            "      if(hasPrint && hasPdf){" +
+            "        var childMatches = false;" +
+            "        var kids = el.querySelectorAll('*');" +
+            "        for(var j=0;j<kids.length;j++){" +
+            "          var ct = (kids[j].innerText || kids[j].value || '').trim();" +
+            "          if(ct.indexOf('طباعة') !== -1 && (ct.indexOf('PDF') !== -1 || ct.indexOf('pdf') !== -1)){" +
+            "            var kr = kids[j].getBoundingClientRect();" +
+            "            if(kr.width > 0 && kr.height > 0){ childMatches = true; break; }" +
+            "          }" +
+            "        }" +
+            "        if(!childMatches){ target = el; break; }" +
+            "      }" +
+            "    }" +
+            "    if(target && target.parentNode){" +
+            "      var btn = doc.createElement('button');" +
+            "      btn.id = 'native-back-btn';" +
+            "      btn.type = 'button';" +
+            "      btn.innerText = 'عودة';" +
+            "      btn.style.cssText = 'display:inline-block;background:#d32f2f;color:#ffffff;border:none;border-radius:8px;padding:10px 24px;font-size:16px;font-weight:bold;margin:0 8px;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,0.25);font-family:inherit;vertical-align:middle;z-index:99999;';" +
+            "      btn.onclick = function(e){" +
+            "        e.preventDefault(); e.stopPropagation();" +
+            "        if(window.AndroidBridge && AndroidBridge.goHome){ AndroidBridge.goHome(); }" +
+            "        else { window.location.href = 'file:///android_asset/index.html'; }" +
+            "      };" +
+            "      target.parentNode.insertBefore(btn, target.nextSibling);" +
+            "    }" +
+            "  } catch(e) {}" +
+            "}" +
+            "function runAll(){" +
+            "  injectInDoc(document);" +
+            "  var iframes = document.querySelectorAll('iframe');" +
+            "  for(var k=0;k<iframes.length;k++){" +
+            "    try { if(iframes[k].contentDocument){ injectInDoc(iframes[k].contentDocument); } } catch(e){}" +
+            "  }" +
+            "}" +
+            "runAll();" +
+            "if(!window.__nativeBackInterval){ window.__nativeBackInterval = setInterval(runAll, 500); }" +
+            "})();";
+        view.evaluateJavascript(js, null);
     }
 
     private void openPrintDialog() {
