@@ -1,25 +1,14 @@
 package sa.shawahidi.personal;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
-import android.os.CancellationSignal;
-import android.os.Environment;
-import android.os.ParcelFileDescriptor;
-import android.print.PageRange;
-import android.print.PrintAttributes;
-import android.print.PrintDocumentAdapter;
-import android.print.PrintDocumentInfo;
-import android.webkit.JavascriptInterface;
-import android.webkit.ValueCallback;
+import android.content.Intent;
 import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
-
-import java.io.File;
+import android.webkit.ValueCallback;
+import android.webkit.WebSettings;
+import android.net.Uri;
 
 public class MainActivity extends Activity {
     WebView web;
@@ -37,29 +26,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
 
-        web.addJavascriptInterface(new Object() {
-            @JavascriptInterface
-            public void printPdf() {
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        saveAsPdf();
-                    }
-                });
-            }
-        }, "AndroidPrint");
-
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                view.evaluateJavascript(
-                    "if (window.print) { window.print = function(){ AndroidPrint.printPdf(); }; }",
-                    null
-                );
-            }
-        });
-
+        web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -74,66 +41,7 @@ public class MainActivity extends Activity {
                 }
             }
         });
-
         web.loadUrl("file:///android_asset/index.html");
-    }
-
-    private void saveAsPdf() {
-        try {
-            final String fileName = "Shawahid_" + System.currentTimeMillis() + ".pdf";
-            final File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-            final File pdfFile = new File(downloadsDir, fileName);
-
-            final ParcelFileDescriptor pfd = ParcelFileDescriptor.open(
-                    pdfFile,
-                    ParcelFileDescriptor.MODE_READ_WRITE |
-                    ParcelFileDescriptor.MODE_CREATE |
-                    ParcelFileDescriptor.MODE_TRUNCATE
-            );
-
-            PrintAttributes attrs = new PrintAttributes.Builder()
-                    .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                    .build();
-
-            final PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(fileName);
-
-            adapter.onLayout(null, attrs, null, new PrintDocumentAdapter.LayoutResultCallback() {
-                @Override
-                public void onLayoutFinished(PrintDocumentInfo info, boolean changed) {
-                    adapter.onWrite(new PageRange[]{PageRange.ALL_PAGES}, pfd, new CancellationSignal(), new PrintDocumentAdapter.WriteResultCallback() {
-                        @Override
-                        public void onWriteFinished(PageRange[] pages) {
-                            try { pfd.close(); } catch (Exception ignored) {}
-                            Toast.makeText(MainActivity.this, "تم حفظ PDF في التنزيلات: " + fileName, Toast.LENGTH_LONG).show();
-                        }
-
-                        @Override
-                        public void onWriteFailed(CharSequence error) {
-                            try { pfd.close(); } catch (Exception ignored) {}
-                            Toast.makeText(MainActivity.this, "فشل حفظ PDF: " + error, Toast.LENGTH_LONG).show();
-                        }
-
-                        @Override
-                        public void onWriteCancelled() {
-                            try { pfd.close(); } catch (Exception ignored) {}
-                            Toast.makeText(MainActivity.this, "تم إلغاء حفظ PDF", Toast.LENGTH_LONG).show();
-                        }
-                    });
-                }
-
-                @Override
-                public void onLayoutFailed(CharSequence error) {
-                    Toast.makeText(MainActivity.this, "فشل تجهيز الصفحة: " + error, Toast.LENGTH_LONG).show();
-                }
-
-                @Override
-                public void onLayoutCancelled() {
-                    Toast.makeText(MainActivity.this, "تم إلغاء تجهيز الصفحة", Toast.LENGTH_LONG).show();
-                }
-            }, null);
-        } catch (Exception e) {
-            Toast.makeText(this, "حدث خطأ أثناء حفظ PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
     }
 
     @Override
@@ -147,11 +55,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        String url = web.getUrl();
-        if (url == null || !url.endsWith("index.html")) {
-            web.loadUrl("file:///android_asset/index.html");
-        } else {
-            super.onBackPressed();
-        }
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
     }
 }
