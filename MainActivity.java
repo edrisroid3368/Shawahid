@@ -112,9 +112,31 @@ public class MainActivity extends Activity {
                             try { pfd.close(); } catch (Exception ignored) {}
                             Toast.makeText(MainActivity.this, "تم حفظ PDF في التنزيلات: " + fileName, Toast.LENGTH_LONG).show();
                         }
+
+                        @Override
+                        public void onWriteFailed(CharSequence error) {
+                            try { pfd.close(); } catch (Exception ignored) {}
+                            Toast.makeText(MainActivity.this, "فشل حفظ PDF: " + error, Toast.LENGTH_LONG).show();
+                        }
+
+                        @Override
+                        public void onWriteCancelled() {
+                            try { pfd.close(); } catch (Exception ignored) {}
+                            Toast.makeText(MainActivity.this, "تم إلغاء حفظ PDF", Toast.LENGTH_LONG).show();
+                        }
                     });
                 }
-            }, null);
+
+                @Override
+                public void onLayoutFailed(CharSequence error) {
+                    Toast.makeText(MainActivity.this, "فشل تجهيز الصفحة: " + error, Toast.LENGTH_LONG).show();
+                }
+
+                @Override
+                public void onLayoutCancelled() {
+                    Toast.makeText(MainActivity.this, "تم إلغاء تجهيز الصفحة", Toast.LENGTH_LONG).show();
+                }
+            }, null); // <-- المعامل الخامس (Bundle) تم إضافته هنا
         } catch (Exception e) {
             Toast.makeText(this, "حدث خطأ أثناء حفظ PDF", Toast.LENGTH_LONG).show();
         }
@@ -134,9 +156,6 @@ public class MainActivity extends Activity {
         String url = web.getUrl();
         if (url == null || !url.endsWith("index.html")) {
             web.loadUrl("file:///android_asset/index.html");
-        } else if (web.canGoBack()) {
-            web.clearHistory();
-            super.onBackPressed();
         } else {
             super.onBackPressed();
         }
