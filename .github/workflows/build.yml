@@ -31,15 +31,19 @@ jobs:
 
       - name: Apply icon
         run: |
-          if [ -f .github/workflows/icon.png ]; then
-            RES_DIR=$(find extracted -path "*/app/src/main/res" -type d | head -n 1)
-            echo "Target res dir: $RES_DIR"
-            if [ -n "$RES_DIR" ]; then
-              for d in "$RES_DIR"/mipmap-*; do
-                [ -d "$d" ] && cp .github/workflows/icon.png "$d/ic_launcher.png"
-                [ -d "$d" ] && [ -f "$d/ic_launcher_round.png" ] && cp .github/workflows/icon.png "$d/ic_launcher_round.png"
-              done
-            fi
+          ICON_FILE=$(find . -maxdepth 3 -iname "icon.png" | head -n 1)
+          echo "Found icon: $ICON_FILE"
+          RES_DIR=$(find extracted -path "*/src/main/res" -type d | head -n 1)
+          echo "Target res dir: $RES_DIR"
+          if [ -n "$ICON_FILE" ] && [ -n "$RES_DIR" ]; then
+            rm -rf "$RES_DIR"/mipmap-anydpi*
+            for d in "$RES_DIR"/mipmap-*; do
+              if [ -d "$d" ]; then
+                rm -f "$d"/ic_launcher*.webp "$d"/ic_launcher*.png
+                cp "$ICON_FILE" "$d/ic_launcher.png"
+                cp "$ICON_FILE" "$d/ic_launcher_round.png"
+              fi
+            done
           fi
 
       - name: Set up JDK 17
