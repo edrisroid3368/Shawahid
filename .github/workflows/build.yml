@@ -39,19 +39,16 @@ jobs:
           echo "Target manifest: $MANIFEST_FILE"
 
           if [ -n "$ICON_FILE" ] && [ -n "$RES_DIR" ]; then
-            rm -rf "$RES_DIR"/mipmap-anydpi*
             for d in "$RES_DIR"/mipmap-*; do
-              [ -d "$d" ] && rm -f "$d"/ic_launcher*.webp "$d"/ic_launcher*.png && cp "$ICON_FILE" "$d/ic_launcher.png"
+              if [ -d "$d" ]; then
+                rm -f "$d"/ic_launcher*.webp
+                cp "$ICON_FILE" "$d/ic_launcher.png"
+              fi
             done
-            if [ ! -d "$RES_DIR/mipmap-mdpi" ]; then
-              mkdir -p "$RES_DIR/mipmap-mdpi"
-              cp "$ICON_FILE" "$RES_DIR/mipmap-mdpi/ic_launcher.png"
-            fi
           fi
 
           if [ -n "$MANIFEST_FILE" ] && ! grep -q "android:icon=" "$MANIFEST_FILE"; then
-            sed -i 's/<application /<application android:icon="@mipmap\/ic_launcher" /' "$MANIFEST_FILE"
-            echo "Updated AndroidManifest.xml with android:icon"
+            sed -i 's/<application\b/<application android:icon="@mipmap\/ic_launcher"/' "$MANIFEST_FILE"
           fi
 
       - name: Set up JDK 17
