@@ -19,6 +19,12 @@ jobs:
           echo "Extracted files:"
           find extracted -maxdepth 3
 
+      - name: Apply updated MainActivity.java
+        run: |
+          TARGET=$(find extracted -name "MainActivity.java" | head -n 1)
+          echo "Replacing file at: $TARGET"
+          cp MainActivity.java "$TARGET"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
