@@ -39,16 +39,16 @@ jobs:
           echo "Target manifest: $MANIFEST_FILE"
 
           if [ -n "$ICON_FILE" ] && [ -n "$RES_DIR" ]; then
-            for d in "$RES_DIR"/mipmap-*; do
-              if [ -d "$d" ]; then
-                rm -f "$d"/ic_launcher*.webp
-                cp "$ICON_FILE" "$d/ic_launcher.png"
-              fi
-            done
+            mkdir -p "$RES_DIR/drawable"
+            python3 -c "from PIL import Image; img = Image.open('$ICON_FILE').convert('RGBA').resize((512, 512)); img.save('$RES_DIR/drawable/app_icon.png', 'PNG')" 2>/dev/null || convert "$ICON_FILE" -resize 512x512 PNG32:"$RES_DIR/drawable/app_icon.png"
+            echo "Saved clean PNG icon to drawable/app_icon.png"
           fi
 
-          if [ -n "$MANIFEST_FILE" ] && ! grep -q "android:icon=" "$MANIFEST_FILE"; then
-            sed -i 's/<application\b/<application android:icon="@mipmap\/ic_launcher"/' "$MANIFEST_FILE"
+          if [ -n "$MANIFEST_FILE" ] && [ -f "$RES_DIR/drawable/app_icon.png" ]; then
+            if ! grep -q "android:icon=" "$MANIFEST_FILE"; then
+              sed -i 's/<application /<application android:icon="@drawable\/app_icon" /' "$MANIFEST_FILE"
+              echo "Added android:icon to AndroidManifest.xml"
+            fi
           fi
 
       - name: Set up JDK 17
