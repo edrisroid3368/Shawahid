@@ -31,25 +31,41 @@ jobs:
 
       - name: Apply icon
         run: |
-          ICON_FILE=$(find . -maxdepth 3 -iname "icon.png" | head -n 1)
-          echo "Found icon: $ICON_FILE"
-          RES_DIR=$(find extracted -path "*/src/main/res" -type d | head -n 1)
-          echo "Target res dir: $RES_DIR"
-          MANIFEST_FILE=$(find extracted -name "AndroidManifest.xml" | head -n 1)
-          echo "Target manifest: $MANIFEST_FILE"
+          python3 - <<'EOF'
+          import glob, os, shutil
 
-          if [ -n "$ICON_FILE" ] && [ -n "$RES_DIR" ]; then
-            mkdir -p "$RES_DIR/drawable"
-            python3 -c "from PIL import Image; img = Image.open('$ICON_FILE').convert('RGBA').resize((512, 512)); img.save('$RES_DIR/drawable/app_icon.png', 'PNG')" 2>/dev/null || convert "$ICON_FILE" -resize 512x512 PNG32:"$RES_DIR/drawable/app_icon.png"
-            echo "Saved clean PNG icon to drawable/app_icon.png"
-          fi
+          icons = glob.glob("icon.png") + glob.glob(".github/workflows/icon.png") + glob.glob("**/icon.png", recursive=True)
+          icons = [p for p in icons if not p.startswith("extracted/")]
+          if not icons:
+              print("WARNING: icon.png not found")
+              raise SystemExit(0)
 
-          if [ -n "$MANIFEST_FILE" ] && [ -f "$RES_DIR/drawable/app_icon.png" ]; then
-            if ! grep -q "android:icon=" "$MANIFEST_FILE"; then
-              sed -i 's/<application /<application android:icon="@drawable\/app_icon" /' "$MANIFEST_FILE"
-              echo "Added android:icon to AndroidManifest.xml"
-            fi
-          fi
+          icon_src = icons[0]
+          print("Using icon:", icon_src)
+
+          manifests = [p for p in glob.glob("extracted/**/app/src/main/AndroidManifest.xml", recursive=True)]
+          if not manifests:
+              manifests = [p for p in glob.glob("extracted/**/AndroidManifest.xml", recursive=True) if "/build/" not in p]
+
+          for manifest_path in manifests:
+              main_dir = os.path.dirname(manifest_path)
+              res_dir = os.path.join(main_dir, "res")
+              os.makedirs(os.path.join(res_dir, "mipmap-xxxhdpi"), exist_ok=True)
+              target_icon = os.path.join(res_dir, "mipmap-xxxhdpi", "ic_launcher.png")
+              shutil.copy2(icon_src, target_icon)
+              print("Icon copied to:", target_icon)
+
+              with open(manifest_path, "r", encoding="utf-8") as f:
+                  content = f.read()
+
+              if "android:icon=" not in content and "<application" in content:
+                  content = content.replace("<application", '<application android:icon="@mipmap/ic_launcher"', 1)
+                  with open(manifest_path, "w", encoding="utf-8") as f:
+                      f.write(content)
+                  print("Manifest updated successfully:", manifest_path)
+              else:
+                  print("Manifest already has android:icon or missing <application>:", manifest_path)
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
