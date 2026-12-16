@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Environment;
@@ -20,6 +21,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import androidx.annotation.RequiresApi;
 
 public class MainActivity extends Activity {
     WebView web;
@@ -78,6 +80,7 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
+    @RequiresApi(api = Build.VERSION_CODES.Q)
     private void saveAsPdf() {
         try {
             final String fileName = "Shawahid_" + System.currentTimeMillis() + ".pdf";
@@ -102,7 +105,8 @@ public class MainActivity extends Activity {
                     .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                     .build();
 
-            PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(fileName);
+            final PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(fileName);
+
             adapter.onLayout(null, attrs, null, new PrintDocumentAdapter.LayoutResultCallback() {
                 @Override
                 public void onLayoutFinished(PrintDocumentInfo info, boolean changed) {
@@ -136,7 +140,7 @@ public class MainActivity extends Activity {
                 public void onLayoutCancelled() {
                     Toast.makeText(MainActivity.this, "تم إلغاء تجهيز الصفحة", Toast.LENGTH_LONG).show();
                 }
-            }, null); // <-- المعامل الخامس (Bundle) تم إضافته هنا
+            }, null); // المعامل الخامس (Bundle) موجود هنا
         } catch (Exception e) {
             Toast.makeText(this, "حدث خطأ أثناء حفظ PDF", Toast.LENGTH_LONG).show();
         }
