@@ -1,7 +1,6 @@
 package sa.shawahidi.personal;
 
 import android.app.Activity;
-import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -12,7 +11,6 @@ import android.print.PageRange;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintDocumentInfo;
-import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -20,6 +18,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+
+import java.io.File;
 
 public class MainActivity extends Activity {
     WebView web;
@@ -81,22 +81,15 @@ public class MainActivity extends Activity {
     private void saveAsPdf() {
         try {
             final String fileName = "Shawahid_" + System.currentTimeMillis() + ".pdf";
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
-            values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
-            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            final File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+            final File pdfFile = new File(downloadsDir, fileName);
 
-            final Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) {
-                Toast.makeText(this, "تعذر إنشاء ملف PDF", Toast.LENGTH_LONG).show();
-                return;
-            }
-
-            final ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "w");
-            if (pfd == null) {
-                Toast.makeText(this, "تعذر فتح ملف PDF", Toast.LENGTH_LONG).show();
-                return;
-            }
+            final ParcelFileDescriptor pfd = ParcelFileDescriptor.open(
+                    pdfFile,
+                    ParcelFileDescriptor.MODE_READ_WRITE |
+                    ParcelFileDescriptor.MODE_CREATE |
+                    ParcelFileDescriptor.MODE_TRUNCATE
+            );
 
             PrintAttributes attrs = new PrintAttributes.Builder()
                     .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
@@ -104,7 +97,6 @@ public class MainActivity extends Activity {
 
             final PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(fileName);
 
-            // تم إضافة المعامل الخامس (null) هنا وهو (Bundle)
             adapter.onLayout(null, attrs, null, new PrintDocumentAdapter.LayoutResultCallback() {
                 @Override
                 public void onLayoutFinished(PrintDocumentInfo info, boolean changed) {
@@ -138,9 +130,9 @@ public class MainActivity extends Activity {
                 public void onLayoutCancelled() {
                     Toast.makeText(MainActivity.this, "تم إلغاء تجهيز الصفحة", Toast.LENGTH_LONG).show();
                 }
-            }, null); // <-- المعامل الخامس (Bundle)
+            }, null);
         } catch (Exception e) {
-            Toast.makeText(this, "حدث خطأ أثناء حفظ PDF", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "حدث خطأ أثناء حفظ PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
