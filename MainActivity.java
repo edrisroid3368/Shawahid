@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Environment;
@@ -21,7 +20,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
-import androidx.annotation.RequiresApi;
 
 public class MainActivity extends Activity {
     WebView web;
@@ -80,7 +78,6 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.Q)
     private void saveAsPdf() {
         try {
             final String fileName = "Shawahid_" + System.currentTimeMillis() + ".pdf";
@@ -140,7 +137,7 @@ public class MainActivity extends Activity {
                 public void onLayoutCancelled() {
                     Toast.makeText(MainActivity.this, "تم إلغاء تجهيز الصفحة", Toast.LENGTH_LONG).show();
                 }
-            }, null); // المعامل الخامس (Bundle) موجود هنا
+            }, null);
         } catch (Exception e) {
             Toast.makeText(this, "حدث خطأ أثناء حفظ PDF", Toast.LENGTH_LONG).show();
         }
