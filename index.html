@@ -40,7 +40,76 @@ footer{font-size:.68rem!important;padding:6px!important}
 @media screen{#import::before{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2016V4M7%209l5-5%205%205M4%2021h16%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2016V4M7%209l5-5%205%205M4%2021h16%27/%3E%3C/svg%3E") center/contain no-repeat}}
 @media screen{#clear::before{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14%27/%3E%3C/svg%3E") center/contain no-repeat}}
 @media screen{.slot::after{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%203h7l5%205v13H7zM14%203v5h5M13%2018v-6m-3%203%203-3%203%203%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%203h7l5%205v13H7zM14%203v5h5M13%2018v-6m-3%203%203-3%203%203%27/%3E%3C/svg%3E") center/contain no-repeat}}
-</style><style>@media screen{#who-edit{margin-top:8px;background:#ffffff22;color:#fff;border:1px solid #ffffff66;border-radius:10px;padding:6px 16px}#who-box{display:grid;gap:8px;margin-top:10px}#who-box[hidden]{display:none}#who-box input{font:inherit;padding:10px;border-radius:10px;border:0;background:#fff;color:#10302e}#who-save{background:#d9a93f;color:#10302e;border:0;border-radius:10px;padding:10px;font-weight:700}}</style></head><body><div class="container"><header><h1>▱ شواهدي الذكية - محرك محلي</h1><div class="subtitle" id="who-line"></div><button type="button" id="who-edit">✎ بياناتي</button><div id="who-box" hidden><input id="who-name" placeholder="اسم المعلم" aria-label="اسم المعلم"><input id="who-school" placeholder="اسم المدرسة" aria-label="اسم المدرسة"><input id="who-region" placeholder="إدارة التعليم، مثال: تعليم جازان" aria-label="إدارة التعليم"><button type="button" id="who-save">حفظ</button></div></header><section class="card"><div class="card-header">ارفع الشواهد (حتى 4 دفعة واحدة)</div><div class="upload-grid" id="slots"></div><button type="button" class="btn-action" id="classify">تصنيف ذكي للأربعة (AI)</button><div class="status" id="status" aria-live="polite"></div><div class="warning">نسخة PDF محسنة: التصنيف محلي؛ تحتاج مكتبات PDF وOCR إلى الإنترنت حاليًا. تفحص كل صفحة من أول 3 صفحات وتقرأ المصورة ضوئيًا.</div></section><div class="results" id="results"></div><section class="card archive"><div class="card-header">📁 ملف شواهدي الموثقة</div><div id="accordion-container"></div><div class="controls"><button type="button" class="ctrl print" id="print">تقرير كامل - طباعة/PDF</button><button type="button" class="ctrl backup" id="backup">نسخة احتياطية</button><button type="button" class="ctrl import" id="import">استيراد</button><button type="button" class="ctrl clear" id="clear">مسح الكل</button></div><input type="file" id="importfile" hidden accept=".json"></section><footer>© إعداد وتطوير الأستاذ إدريس سيد ♥ جميع الحقوق محفوظة</footer></div><script>// Shawahed offline inference: sklearn TfidfVectorizer(char_wb,3-5,sublinear_tf=True) + LogisticRegression.
+</style><style>@media screen{#who-edit{margin-top:8px;background:#ffffff22;color:#fff;border:1px solid #ffffff66;border-radius:10px;padding:6px 16px}#who-box{display:grid;gap:8px;margin-top:10px}#who-box[hidden]{display:none}#who-box input{font:inherit;padding:10px;border-radius:10px;border:0;background:#fff;color:#10302e}#who-save{background:#d9a93f;color:#10302e;border:0;border-radius:10px;padding:10px;font-weight:700}}</style>\n<style id="shawahidi-visual-refresh">
+@media screen {
+  :root {
+    --bg: #F3F7F4;
+    --card: #FFFFFF;
+    --fg: #243B35;
+    --muted: #64766E;
+    --line: #DCE8E2;
+    --main: #155E54;
+    --soft: #E7F2ED;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101B18;
+      --card: #192823;
+      --fg: #EDF5F0;
+      --muted: #A8BBB0;
+      --line: #30463D;
+      --main: #54B49A;
+      --soft: #223A31;
+    }
+  }
+  body {
+    background: radial-gradient(ellipse at 8% 0%, rgba(21,94,84,.055), transparent 38%),
+                linear-gradient(180deg, #F7FAF7 0%, var(--bg) 55%, #EEF5F0 100%);
+    color: var(--fg);
+  }
+  header {
+    background: linear-gradient(132deg, #155E54 0%, #124C55 52%, #153F59 100%);
+    border: 1px solid rgba(255,255,255,.14);
+    border-bottom: 4px solid #D9AE55;
+    box-shadow: 0 9px 24px rgba(17,75,64,.12);
+  }
+  h1 { letter-spacing: -.25px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 5px 18px rgba(25,66,52,.055);
+  }
+  .slot {
+    background: linear-gradient(145deg, var(--soft), color-mix(in srgb, var(--card) 22%, var(--soft)));
+    border-color: #6B9F8E;
+    border-radius: 16px;
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+  }
+  .slot:active { transform: scale(.985); }
+  .slot.has-file { border-color: #21865B; }
+  .slot::after { background: var(--main); }
+  .badge { background: var(--main); }
+  .btn-action {
+    background: linear-gradient(100deg, #167C45, #176D50);
+    border-radius: 15px;
+    box-shadow: 0 5px 12px rgba(22,124,69,.15);
+  }
+  .btn-action:active { filter: brightness(.96); transform: translateY(1px); }
+  .band-box {
+    border-color: color-mix(in srgb, var(--main) 55%, var(--line));
+    background: color-mix(in srgb, var(--soft) 72%, var(--card));
+  }
+  .fill { background: #299568; }
+  .accordion { border-color: var(--line); border-radius: 12px; }
+  .accordion summary { border-right-color: var(--main); }
+  .warning { color: var(--muted); }
+  button, .slot { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, .slot:focus-visible {
+    outline: 3px solid #73B69A;
+    outline-offset: 3px;
+  }
+}
+</style>\n</head><body><div class="container"><header><h1>▱ شواهدي الذكية - محرك محلي</h1><div class="subtitle" id="who-line"></div><button type="button" id="who-edit">✎ بياناتي</button><div id="who-box" hidden><input id="who-name" placeholder="اسم المعلم" aria-label="اسم المعلم"><input id="who-school" placeholder="اسم المدرسة" aria-label="اسم المدرسة"><input id="who-region" placeholder="إدارة التعليم، مثال: تعليم جازان" aria-label="إدارة التعليم"><button type="button" id="who-save">حفظ</button></div></header><section class="card"><div class="card-header">ارفع الشواهد (حتى 4 دفعة واحدة)</div><div class="upload-grid" id="slots"></div><button type="button" class="btn-action" id="classify">تصنيف ذكي للأربعة (AI)</button><div class="status" id="status" aria-live="polite"></div><div class="warning">نسخة PDF محسنة: التصنيف محلي؛ تحتاج مكتبات PDF وOCR إلى الإنترنت حاليًا. تفحص كل صفحة من أول 3 صفحات وتقرأ المصورة ضوئيًا.</div></section><div class="results" id="results"></div><section class="card archive"><div class="card-header">📁 ملف شواهدي الموثقة</div><div id="accordion-container"></div><div class="controls"><button type="button" class="ctrl print" id="print">تقرير كامل - طباعة/PDF</button><button type="button" class="ctrl backup" id="backup">نسخة احتياطية</button><button type="button" class="ctrl import" id="import">استيراد</button><button type="button" class="ctrl clear" id="clear">مسح الكل</button></div><input type="file" id="importfile" hidden accept=".json"></section><footer>© إعداد وتطوير الأستاذ إدريس سيد ♥ جميع الحقوق محفوظة</footer></div><script>// Shawahed offline inference: sklearn TfidfVectorizer(char_wb,3-5,sublinear_tf=True) + LogisticRegression.
 // Load the accompanying JSON locally, not from a remote server.
 function cleanArabicText(text){return (text||'').replace(/المملكة العربية السعودية|وزارة التعليم|وزارة التحعليح|إدارة التعليم|إدارة تعليم منطقة جازان|مدرسة: ابتدائية صبيا الجديدة وصلهبة|ابتدائية صبيا الجديدة|انتهت الأسئلة/g,' ').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[^\u0600-\u06FF\s]/g,' ').replace(/\s+/g,' ').trim()}
 const BANDS=['أداء الواجبات الوظيفية','التفاعل مع المجتمع المهني','التفاعل مع أولياء الأمور','التنويع في استراتيجيات التدريس','تحسين نتائج المتعلمين','إعداد وتنفيذ خطة التعلم','توظيف تقنيات ووسائل التعلم المناسبة','تحليل نتائج المتعلمين وتشخيص مستوياتهم','تنويع أساليب التقويم','تهيئة البيئة التعليمية','الإدارة الصفية'];
