@@ -203,8 +203,19 @@ public class MainActivity extends Activity {
         String url = web.getUrl();
         if (url == null || !url.startsWith("file:///android_asset/index.html")) {
             web.loadUrl("file:///android_asset/index.html");
-        } else {
-            super.onBackPressed();
+            return;
         }
+        // The print report is written into the same document (the URL does not change),
+        // so detect it by its #report element and go back to the home screen instead of exiting.
+        web.evaluateJavascript("(function(){return !!document.getElementById('report');})()", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String value) {
+                if ("true".equals(value)) {
+                    web.loadUrl("file:///android_asset/index.html");
+                } else {
+                    MainActivity.super.onBackPressed();
+                }
+            }
+        });
     }
 }
