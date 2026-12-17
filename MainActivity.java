@@ -15,11 +15,15 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     WebView web;
     ValueCallback<Uri[]> pending;
     static final int PICK = 42;
+    static final int SAVE = 43;
+    String saveName;
+    String saveData;
 
     @Override
     public void onCreate(Bundle b) {
@@ -45,6 +49,27 @@ public class MainActivity extends Activity {
             }
 
             @JavascriptInterface
+            public void saveFile(final String name, final String content) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        saveName = name;
+                        saveData = content;
+                        try {
+                            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                            i.addCategory(Intent.CATEGORY_OPENABLE);
+                            i.setType("application/json");
+                            i.putExtra(Intent.EXTRA_TITLE, name);
+                            startActivityForResult(i, SAVE);
+                        } catch (Exception e) {
+                            saveData = null;
+                            Toast.makeText(MainActivity.this, "تعذر فتح نافذة الحفظ: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+            }
+
+            @JavascriptInterface
             public void goHome() {
                 runOnUiThread(new Runnable() {
                     @Override
@@ -60,6 +85,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 injectWatcher(view);
+                injectDownloadHook(view);
             }
         });
 
@@ -175,6 +201,29 @@ public class MainActivity extends Activity {
         view.evaluateJavascript(js, null);
     }
 
+    // WebView ignores <a download> for blob: URLs, so hand the backup file to native code instead.
+    private void injectDownloadHook(WebView view) {
+        String js =
+            "(function(){" +
+            "if(window.__dlHook) return; window.__dlHook = true;" +
+            "var orig = HTMLAnchorElement.prototype.click;" +
+            "HTMLAnchorElement.prototype.click = function(){" +
+            "  try {" +
+            "    if(this.download && this.href && this.href.indexOf('blob:') === 0 && window.AndroidBridge && AndroidBridge.saveFile){" +
+            "      var name = this.download, href = this.href, x = new XMLHttpRequest();" +
+            "      x.open('GET', href); x.responseType = 'text';" +
+            "      x.onload = function(){ AndroidBridge.saveFile(name, x.responseText); };" +
+            "      x.onerror = function(){ alert('تعذر إنشاء النسخة الاحتياطية'); };" +
+            "      x.send();" +
+            "      return;" +
+            "    }" +
+            "  } catch(e) {}" +
+            "  return orig.apply(this, arguments);" +
+            "};" +
+            "})();";
+        view.evaluateJavascript(js, null);
+    }
+
     private void openPrintDialog() {
         try {
             PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
@@ -192,6 +241,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == SAVE) {
+            if (result == RESULT_OK && data != null && data.getData() != null && saveData != null) {
+                try {
+                    OutputStream os = getContentResolver().openOutputStream(data.getData(), "wt");
+                    os.write(saveData.getBytes("UTF-8"));
+                    os.close();
+                    Toast.makeText(this, "تم حفظ النسخة الاحتياطية", Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "تعذر حفظ الملف: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }
+            saveData = null;
+            return;
+        }
         if (request == PICK && pending != null) {
             pending.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             pending = null;
