@@ -1,0 +1,50 @@
+diff --git a/index.html b/index.html
+index 9010593..26fc762 100644
+--- a/index.html
++++ b/index.html
+@@ -231 +231 @@ header,.stats,.card{animation:rise .5s var(--ease) both}
+-function cleanArabicText(text){return (text||'').replace(/المملكة العربية السعودية|وزارة التعليم|وزارة التحعليح|إدارة التعليم|إدارة تعليم منطقة جازان|مدرسة: ابتدائية صبيا الجديدة وصلهبة|ابتدائية صبيا الجديدة|انتهت الأسئلة/g,' ').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[^\u0600-\u06FF\s]/g,' ').replace(/\s+/g,' ').trim()}
++function cleanArabicText(text){return (text||'').normalize('NFKC').replace(/المملكة العربية السعودية|وزارة التعليم|الإدارة العامة للتعليم|إدارة التعليم|إدارة تعليم منطقة جازان|مدرسة\s*:?\s*ابتدائية صبيا الجديدة و?صلهبة|ابتدائية صبيا الجديدة|انتهت الأسئلة/g,' ').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[^\u0600-\u06FF\s]/g,' ').replace(/\s+/g,' ').trim()}
+@@ -232,0 +233 @@ const BANDS=['أداء الواجبات الوظيفية','التفاعل مع 
++function sampleText(t){t=t||'';if(t.length<=6000)return t;const mid=Math.floor(t.length/2);return t.slice(0,2000)+' '+t.slice(mid-1000,mid+1000)+' '+t.slice(-2000)}
+@@ -234 +235 @@ function inferShawahed(model,filename,rawText){
+- const cleaned=cleanArabicText(filename+' '+rawText);if(cleaned.length<2)throw Error('النص المستخرج قصير جداً أو غير واضح بعد التنظيف.');
++ const cleaned=cleanArabicText(rawText);if(cleaned.length<2)throw Error('النص المستخرج قصير جداً أو غير واضح بعد التنظيف.');
+@@ -241,5 +242,17 @@ function inferShawahed(model,filename,rawText){
+- const text=filename+' '+rawText;
+- if(['كشف طلاب','كشف متابعة','كشف درجات','كشف أعمال'].some(x=>text.includes(x))){pct['الإدارة الصفية']+=25;pct['تحسين نتائج المتعلمين']-=10}
+- if(['شهادة تفوق','شكر','تقدير','تكريم','التحفيز المعنوي'].some(x=>text.includes(x))){pct['تهيئة البيئة التعليمية']+=40;pct['تحسين نتائج المتعلمين']-=20;pct['الإدارة الصفية']-=10}
+- if(['شهادة حضور','دورة','ورشة','تدريب','مجتمع مهني'].some(x=>text.includes(x))){pct['التفاعل مع المجتمع المهني']+=45;pct['إعداد وتنفيذ خطة التعلم']-=15;pct['تحسين نتائج المتعلمين']-=15}
+- return Object.entries(pct).map(([band,value])=>({band,pct:Math.round(Math.max(.1,value)*10)/10})).sort((a,b)=>b.pct-a.pct).slice(0,3)
++ const text=cleanArabicText(rawText);
++ const RULES=[
++  ['أداء الواجبات الوظيفية',['سجل الحضور والانصراف','حصص الانتظار','المناوبه','تكليفات اللجان','الاشراف اليومي','الدوام الرسمي','مهام اضافيه','اخلاقيات المهنه'],35],
++  ['التفاعل مع المجتمع المهني',['شهاده حضور','دوره تدريبيه','ورشه','مجتمع تعلم مهني','مجتمعات التعلم','تبادل الزيارات','درس تطبيقي','اوراق عمل'],35],
++  ['التفاعل مع اولياء الامور',['اولياء الامور','مجلس الاباء','منصه مدرستي','اشراك الاسره','خطه الدروس الاسبوعيه','رسائل التواصل'],35],
++  ['التنويع في استراتيجيات التدريس',['استراتيجيات التدريس','التعلم النشط','خرائط المفاهيم','العصف الذهني','التعلم التعاوني','الفروق الفرديه','العاب تعليميه','تطبيق استراتيجيه'],35],
++  ['تحسين نتائج المتعلمين',['خطه علاجيه','خطط علاجيه','خطه اثرائيه','الفاقد التعليمي','اختبار قبلي','اختبار بعدي','كشف متابعه','تحسين نتائج','مقارنه الدرجات'],35],
++  ['اعداد وتنفيذ خطه التعلم',['توزيع المنهج','خطه التعلم','اعداد الدروس','تحضير الدروس','يوم اللغه العربيه','يوم الاعاقه','يوم الام','الاذاعه المدرسيه','المسابقات الصفيه','متابعه انجاز المقرر'],35],
++  ['توظيف تقنيات ووسائل التعلم المناسبه',['وسائل تعليميه','عروض تفاعليه','العاب الكترونيه','برامج تقنيه','تقنيات التعلم','وسيله تعليميه'],35],
++  ['تهيئه البيئه التعليميه',['تهيئه البيئه','تنظيم الصف','لوحات التعلم','شهادات شكر','شهاده شكر','شهاده تقدير','التحفيز المادي','انماط التعلم','حالتهم الصفيه','تفاعل الطلاب','بيئه الصف','السلامه والراحه'],40],
++  ['الاداره الصفيه',['ميثاق الصف','الحضور والغياب','سجل الانضباط','اداره الصف','ضبط الصف','سلوك الطلاب','كشف الحضور'],35],
++  ['تحليل نتائج المتعلمين وتشخيص مستوياتهم',['تحليل النتائج','تشخيص مستويات','رسوم بيانيه','الفئات المستهدفه','معالجه الفاقد','تصنيف الطلاب','نقاط القوه'],35],
++  ['تنوع اساليب التقويم',['اساليب التقويم','بطاقه ملاحظه','مهام ادائيه','ملف انجاز','مشاريع الطلبه','معايير تقييم','تقويم شفهي','تقويم تحريري'],35]
++ ];
++ const BANDKEY={'أداء الواجبات الوظيفية':'أداء الواجبات الوظيفية','التفاعل مع المجتمع المهني':'التفاعل مع المجتمع المهني','التفاعل مع اولياء الامور':'التفاعل مع أولياء الأمور','التنويع في استراتيجيات التدريس':'التنويع في استراتيجيات التدريس','تحسين نتائج المتعلمين':'تحسين نتائج المتعلمين','اعداد وتنفيذ خطه التعلم':'إعداد وتنفيذ خطة التعلم','توظيف تقنيات ووسائل التعلم المناسبة':'توظيف تقنيات ووسائل التعلم المناسبة','تهيئه البيئه التعليميه':'تهيئة البيئة التعليمية','الاداره الصفيه':'الإدارة الصفية','تحليل نتائج المتعلمين وتشخيص مستوياتهم':'تحليل نتائج المتعلمين وتشخيص مستوياتهم','تنوع اساليب التقويم':'تنوع أساليب التقويم'};
++ for(const [key,words,boost] of RULES){const band=BANDKEY[key];if(!band||pct[band]===undefined)continue;let hits=0;for(const w of words)if(text.includes(w))hits++;if(hits)pct[band]+=boost+10*(hits-1)}
++ const tot=Object.values(pct).reduce((a,b)=>a+Math.max(0,b),0)||1;return Object.entries(pct).map(([band,value])=>({band,pct:Math.round(100*Math.max(0,value)/tot*10)/10})).sort((a,b)=>b.pct-a.pct).slice(0,3)
+@@ -255 +268 @@ async function readPdf(f){
+- let text='',thumb='';const pageLimit=Math.min(pdf.numPages,3);
++ let text='',thumb='';const pageLimit=Math.min(pdf.numPages,8);
+@@ -264 +277 @@ async function readPdf(f){
+-   const viewport=page.getViewport({scale:2}),canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;
++   const viewport=page.getViewport({scale:3}),canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;
+@@ -266 +279 @@ async function readPdf(f){
+-   const res=await Tesseract.recognize(canvas,'ara+eng');pageText=res.data.text||'';
++   const res=await Tesseract.recognize(canvas,'ara+eng',{tessedit_pageseg_mode:'6'});pageText=res.data.text||'';
+@@ -272 +285 @@ async function readPdf(f){
+-async function readImage(f){if(typeof Tesseract==='undefined')throw Error('مكتبة OCR غير محملة. اتصل بالإنترنت وحاول مجددًا.');const url=URL.createObjectURL(f);try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});let w=img.width,h=img.height;if(w>1200){h=Math.round(h*1200/w);w=1200}const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(img,0,0,w,h);const thumb=canvas.toDataURL('image/jpeg',.72);const res=await Tesseract.recognize(canvas,'ara+eng');return{text:res.data.text,thumb}}finally{URL.revokeObjectURL(url)}}
++async function readImage(f){if(typeof Tesseract==='undefined')throw Error('مكتبة OCR غير محملة. اتصل بالإنترنت وحاول مجددًا.');const url=URL.createObjectURL(f);try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});let w=img.width,h=img.height;const target=2000;if(w<target){h=Math.round(h*target/w);w=target}if(w>2600){h=Math.round(h*2600/w);w=2600}const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,w,h);const thumb=canvas.toDataURL('image/jpeg',.72);try{const id=ctx.getImageData(0,0,w,h),px=id.data;for(let i=0;i<px.length;i+=4){let g=.299*px[i]+.587*px[i+1]+.114*px[i+2];g=g<140?Math.max(0,g*.75):Math.min(255,140+(g-140)*1.25);px[i]=px[i+1]=px[i+2]=g}ctx.putImageData(id,0,0)}catch(e){}const res=await Tesseract.recognize(canvas,'ara+eng',{tessedit_pageseg_mode:'6'});return{text:res.data.text,thumb}}finally{URL.revokeObjectURL(url)}}
+@@ -274 +287 @@ function addResult(filename,thumb,rows){const card=document.createElement('div')
+-document.getElementById('classify').onclick=async()=>{if(!files.some(Boolean)){alert('يرجى اختيار شاهد واحد على الأقل');return}const btn=document.getElementById('classify');btn.disabled=true;results.replaceChildren();for(const [i,f] of files.entries()){if(!f)continue;try{status.textContent='قراءة الشاهد '+(i+1);const x=f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await readImage(f);status.textContent='تصنيف الشاهد '+(i+1);const rows=inferShawahed(MODEL,f.name,x.text.slice(0,2000));addResult(f.name,x.thumb,rows)}catch(e){const err=document.createElement('div');err.className='result-card';err.textContent=f.name+': '+e.message;results.append(err)}}status.textContent='انتهت معالجة الشواهد';btn.disabled=false};
++document.getElementById('classify').onclick=async()=>{if(!files.some(Boolean)){alert('يرجى اختيار شاهد واحد على الأقل');return}const btn=document.getElementById('classify');btn.disabled=true;results.replaceChildren();for(const [i,f] of files.entries()){if(!f)continue;try{status.textContent='قراءة الشاهد '+(i+1);const x=f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')?await readPdf(f):await readImage(f);status.textContent='تصنيف الشاهد '+(i+1);const rows=inferShawahed(MODEL,f.name,sampleText(x.text));addResult(f.name,x.thumb,rows)}catch(e){const err=document.createElement('div');err.className='result-card';err.textContent=f.name+': '+e.message;results.append(err)}}status.textContent='انتهت معالجة الشواهد';btn.disabled=false};
