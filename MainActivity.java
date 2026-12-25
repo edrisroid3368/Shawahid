@@ -140,44 +140,22 @@ public class MainActivity extends Activity {
             "if(!window.__origOpen){ window.__origOpen = window.open; }" +
             "window.open = function(u){ if(u){ window.location.href = u; } return window; };" +
             "window.print = function(){ if(window.AndroidBridge && AndroidBridge.printPdf){ AndroidBridge.printPdf(); } };" +
-            "function injectInDoc(doc){" +
+            "function attachBack(doc){" +
             "  try {" +
-            "    var existing = doc.getElementById('native-back-btn');" +
-            "    if(existing){" +
-            "      var r = existing.getBoundingClientRect();" +
-            "      if(r.width > 0 && r.height > 0) return;" +
-            "    }" +
-            "    var candidates = doc.querySelectorAll('button, a, div, span, input');" +
-            "    var target = null;" +
-            "    for(var i=0;i<candidates.length;i++){" +
-            "      var el = candidates[i];" +
-            "      if(el.id === 'native-back-btn') continue;" +
-            "      var rect = el.getBoundingClientRect();" +
-            "      if(rect.width === 0 || rect.height === 0) continue;" +
-            "      var st = doc.defaultView.getComputedStyle(el);" +
-            "      if(st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;" +
-            "      var text = (el.innerText || el.value || '').trim();" +
-            "      if(!text) continue;" +
-            "      var hasPrint = text.indexOf('طباعة') !== -1;" +
-            "      var hasPdf = text.indexOf('PDF') !== -1 || text.indexOf('pdf') !== -1;" +
-            "      if(hasPrint && hasPdf){" +
-            "        var childMatches = false;" +
-            "        var kids = el.querySelectorAll('*');" +
-            "        for(var j=0;j<kids.length;j++){" +
-            "          var ct = (kids[j].innerText || kids[j].value || '').trim();" +
-            "          if(ct.indexOf('طباعة') !== -1 && (ct.indexOf('PDF') !== -1 || ct.indexOf('pdf') !== -1)){" +
-            "            var kr = kids[j].getBoundingClientRect();" +
-            "            if(kr.width > 0 && kr.height > 0){ childMatches = true; break; }" +
-            "          }" +
-            "        }" +
-            "        if(!childMatches){ target = el; break; }" +
+            "    if(!doc || !doc.body || doc.getElementById('native-back-btn')) return;" +
+            "    var target = doc.getElementById('print-btn');" +
+            "    if(!target){" +
+            "      var els = doc.querySelectorAll('button, a');" +
+            "      for(var i=0;i<els.length;i++){" +
+            "        var t = (els[i].textContent || '').trim();" +
+            "        if(t.indexOf('طباعة') !== -1 && (t.indexOf('PDF') !== -1 || t.indexOf('pdf') !== -1)){ target = els[i]; break; }" +
             "      }" +
             "    }" +
             "    if(target && target.parentNode){" +
             "      var btn = doc.createElement('button');" +
             "      btn.id = 'native-back-btn';" +
             "      btn.type = 'button';" +
-            "      btn.innerText = 'عودة';" +
+            "      btn.textContent = 'عودة';" +
             "      btn.style.cssText = 'display:inline-block;background:#d32f2f;color:#ffffff;border:none;border-radius:8px;padding:10px 24px;font-size:16px;font-weight:bold;margin:0 8px;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,0.25);font-family:inherit;vertical-align:middle;z-index:99999;';" +
             "      btn.onclick = function(e){" +
             "        e.preventDefault(); e.stopPropagation();" +
@@ -188,15 +166,15 @@ public class MainActivity extends Activity {
             "    }" +
             "  } catch(e) {}" +
             "}" +
-            "function runAll(){" +
-            "  injectInDoc(document);" +
-            "  var iframes = document.querySelectorAll('iframe');" +
-            "  for(var k=0;k<iframes.length;k++){" +
-            "    try { if(iframes[k].contentDocument){ injectInDoc(iframes[k].contentDocument); } } catch(e){}" +
-            "  }" +
+            "attachBack(document);" +
+            "if(!window.__nativeBackObserver && window.MutationObserver){" +
+            "  var queued = false;" +
+            "  window.__nativeBackObserver = new MutationObserver(function(){" +
+            "    if(queued) return; queued = true;" +
+            "    setTimeout(function(){ queued = false; attachBack(document); }, 100);" +
+            "  });" +
+            "  window.__nativeBackObserver.observe(document.documentElement, { childList: true, subtree: true });" +
             "}" +
-            "runAll();" +
-            "if(!window.__nativeBackInterval){ window.__nativeBackInterval = setInterval(runAll, 500); }" +
             "})();";
         view.evaluateJavascript(js, null);
     }
@@ -242,17 +220,33 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == SAVE) {
-            if (result == RESULT_OK && data != null && data.getData() != null && saveData != null) {
-                try {
-                    OutputStream os = getContentResolver().openOutputStream(data.getData(), "wt");
-                    os.write(saveData.getBytes("UTF-8"));
-                    os.close();
-                    Toast.makeText(this, "تم حفظ النسخة الاحتياطية", Toast.LENGTH_LONG).show();
-                } catch (Exception e) {
-                    Toast.makeText(this, "تعذر حفظ الملف: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                }
-            }
+            final String payload = saveData;
             saveData = null;
+            if (result == RESULT_OK && data != null && data.getData() != null && payload != null) {
+                final Uri targetUri = data.getData();
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try (OutputStream os = getContentResolver().openOutputStream(targetUri, "wt")) {
+                            if (os == null) throw new java.io.IOException("تعذر فتح مجرى الكتابة");
+                            os.write(payload.getBytes("UTF-8"));
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    Toast.makeText(MainActivity.this, "تم حفظ النسخة الاحتياطية", Toast.LENGTH_LONG).show();
+                                }
+                            });
+                        } catch (final Exception e) {
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    Toast.makeText(MainActivity.this, "تعذر حفظ الملف: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                }
+                            });
+                        }
+                    }
+                }).start();
+            }
             return;
         }
         if (request == PICK && pending != null) {
